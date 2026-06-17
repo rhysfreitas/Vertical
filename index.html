@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vertical — Volleyball Jump Program</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EAF0F8;
+    --surface:#FFFFFF;
+    --ink:#0C1E3E;
+    --court:#143A7B;
+    --court-2:#2A5BB0;
+    --ball:#FFC02E;
+    --ball-deep:#E8A800;
+    --pop:#FF5630;
+    --muted:#5B6B86;
+    --line:#D4DEEE;
+    --line-soft:#E6ECF5;
+    --good:#1FA463;
+    --shadow:0 1px 2px rgba(12,30,62,.06), 0 8px 24px rgba(12,30,62,.06);
+    --shadow-lift:0 4px 10px rgba(12,30,62,.10), 0 18px 40px rgba(12,30,62,.12);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans",system-ui,sans-serif;
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+    padding-bottom:64px;
+  }
+  .mono{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums}
+
+  /* ---------- HEADER ---------- */
+  header{
+    background:var(--court);
+    color:#fff;
+    position:relative;
+    overflow:hidden;
+    border-bottom:4px solid var(--ball);
+  }
+  header .court-lines{
+    position:absolute;inset:0;pointer-events:none;opacity:.5;
+    background-image:
+      linear-gradient(90deg,transparent calc(100% - 1px),rgba(255,255,255,.12) calc(100% - 1px)),
+      linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px);
+    background-size:64px 100%,100% 64px;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  .head-inner{position:relative;padding:30px 0 26px}
+  .eyebrow{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:11px;letter-spacing:.32em;text-transform:uppercase;
+    color:var(--ball);font-weight:600;
+  }
+  h1{
+    font-family:"Archivo",sans-serif;font-weight:900;
+    font-size:clamp(38px,9vw,72px);line-height:.92;letter-spacing:-.02em;
+    margin:6px 0 2px;text-transform:uppercase;
+  }
+  h1 .light{color:rgba(255,255,255,.42)}
+  .sub{color:rgba(255,255,255,.78);font-size:15px;max-width:46ch}
+  .head-meta{
+    display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:20px;align-items:flex-end;
+  }
+  .stat{display:flex;flex-direction:column;gap:1px}
+  .stat .k{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.6)}
+  .stat .v{font-family:"Archivo",sans-serif;font-weight:800;font-size:26px;line-height:1}
+  .stat .v small{font-size:13px;font-weight:600;color:rgba(255,255,255,.6)}
+
+  /* ---------- TABS ---------- */
+  .phasebar{
+    position:sticky;top:0;z-index:30;
+    background:rgba(234,240,248,.86);backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--line);
+  }
+  .phasebar .wrap{display:flex;gap:6px;overflow-x:auto;padding-top:10px;padding-bottom:10px;scrollbar-width:none}
+  .phasebar .wrap::-webkit-scrollbar{display:none}
+  .ptab{
+    flex:0 0 auto;border:1px solid var(--line);background:var(--surface);
+    border-radius:999px;padding:9px 16px;cursor:pointer;color:var(--muted);
+    font-weight:600;font-size:13.5px;display:flex;align-items:center;gap:8px;
+    transition:transform .12s ease,border-color .12s ease,color .12s ease,background .12s ease;
+  }
+  .ptab:hover{transform:translateY(-1px)}
+  .ptab .num{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--court-2)}
+  .ptab[aria-selected="true"]{background:var(--court);color:#fff;border-color:var(--court)}
+  .ptab[aria-selected="true"] .num{color:var(--ball)}
+  .ptab.test[aria-selected="true"]{background:var(--pop);border-color:var(--pop)}
+  .ptab.test[aria-selected="true"] .num{color:#fff}
+
+  main{padding-top:28px}
+  .panel{display:none}
+  .panel.active{display:block;animation:rise .4s ease both}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+  /* ---------- PHASE INTRO ---------- */
+  .phase-head{display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start;margin-bottom:18px}
+  .phase-head .badge{
+    font-family:"Archivo",sans-serif;font-weight:900;font-size:13px;letter-spacing:.04em;
+    background:var(--ball);color:var(--ink);padding:6px 12px;border-radius:8px;text-transform:uppercase;white-space:nowrap;
+  }
+  .phase-head h2{font-family:"Archivo",sans-serif;font-weight:800;font-size:clamp(24px,5vw,34px);letter-spacing:-.01em;line-height:1.04}
+  .phase-head .wks{font-family:"IBM Plex Mono",monospace;color:var(--court-2);font-size:13px;margin-top:2px}
+  .phase-note{
+    background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--court-2);
+    border-radius:12px;padding:14px 16px;color:var(--ink);font-size:14.5px;box-shadow:var(--shadow);margin-bottom:22px;
+  }
+  .phase-note b{color:var(--court)}
+
+  /* week strip */
+  .weekstrip{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:20px;scrollbar-width:none}
+  .weekstrip::-webkit-scrollbar{display:none}
+  .wbtn{
+    flex:0 0 auto;width:62px;border:1px solid var(--line);background:var(--surface);border-radius:12px;
+    padding:10px 6px;cursor:pointer;text-align:center;transition:transform .12s ease,border-color .12s ease;
+    position:relative;
+  }
+  .wbtn:hover{transform:translateY(-2px)}
+  .wbtn .wl{font-family:"IBM Plex Mono",monospace;font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+  .wbtn .wn{font-family:"Archivo",sans-serif;font-weight:800;font-size:20px;line-height:1.1}
+  .wbtn[aria-selected="true"]{border-color:var(--court);box-shadow:0 0 0 2px var(--court) inset}
+  .wbtn .ring{
+    position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;
+    border:2px solid var(--line);
+  }
+  .wbtn .ring.part{border-color:var(--ball);background:var(--ball)}
+  .wbtn .ring.done{border-color:var(--good);background:var(--good)}
+
+  /* session cards */
+  .sessions{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+  .card{
+    background:var(--surface);border:1px solid var(--line);border-radius:16px;
+    box-shadow:var(--shadow);overflow:hidden;display:flex;flex-direction:column;
+  }
+  .card-head{padding:16px 18px 12px;border-bottom:1px solid var(--line-soft);display:flex;align-items:center;gap:12px}
+  .card-head .tag{
+    font-family:"Archivo",sans-serif;font-weight:900;font-size:15px;width:38px;height:38px;border-radius:10px;
+    background:var(--court);color:#fff;display:grid;place-items:center;flex:0 0 auto;
+  }
+  .card-head h3{font-family:"Archivo",sans-serif;font-weight:800;font-size:18px;letter-spacing:-.01em}
+  .card-head .focus{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .card-head .pct{margin-left:auto;font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;color:var(--court-2);text-align:right}
+
+  .block-label{
+    padding:12px 18px 4px;font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--ball-deep);font-weight:600;display:flex;align-items:center;gap:8px;
+  }
+  .block-label::after{content:"";flex:1;height:1px;background:var(--line-soft)}
+
+  .ex{display:flex;align-items:center;gap:12px;padding:9px 18px}
+  .ex+.ex{border-top:1px solid var(--line-soft)}
+  .chk{
+    width:24px;height:24px;border:2px solid var(--line);border-radius:7px;flex:0 0 auto;cursor:pointer;
+    display:grid;place-items:center;transition:border-color .12s,background .12s;background:#fff;
+  }
+  .chk svg{width:14px;height:14px;stroke:#fff;stroke-width:3.4;fill:none;stroke-linecap:round;stroke-linejoin:round;
+    stroke-dasharray:22;stroke-dashoffset:22;transition:stroke-dashoffset .18s ease}
+  .chk[aria-checked="true"]{background:var(--good);border-color:var(--good)}
+  .chk[aria-checked="true"] svg{stroke-dashoffset:0}
+  .ex .name{flex:1;min-width:0}
+  .ex .name .n{font-size:14.5px;font-weight:500;line-height:1.25}
+  .ex.done .name .n{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--line)}
+  .ex .name .scheme{font-family:"IBM Plex Mono",monospace;font-size:11.5px;color:var(--court-2)}
+  .ex .load{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+  .ex .load input{
+    width:54px;border:1px solid var(--line);border-radius:8px;padding:6px 6px;text-align:right;
+    font-family:"IBM Plex Mono",monospace;font-size:13px;color:var(--ink);background:var(--bg);
+  }
+  .ex .load input:focus{outline:none;border-color:var(--court-2);background:#fff}
+  .ex .load .u{font-family:"IBM Plex Mono",monospace;font-size:11px;color:var(--muted)}
+  .ex .load.na{visibility:hidden}
+
+  /* ---------- TESTING ---------- */
+  .test-grid{display:grid;grid-template-columns:300px 1fr;gap:22px;align-items:start}
+  @media(max-width:760px){.test-grid{grid-template-columns:1fr}}
+  .gauge-card{
+    background:var(--court);color:#fff;border-radius:18px;padding:20px 18px 18px;box-shadow:var(--shadow-lift);
+    position:relative;overflow:hidden;
+  }
+  .gauge-card .gl{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--ball)}
+  .gauge-card h3{font-family:"Archivo",sans-serif;font-weight:800;font-size:20px;margin:2px 0 4px}
+  .gauge-card .best{font-family:"Archivo",sans-serif;font-weight:900;font-size:40px;line-height:1;color:var(--ball)}
+  .gauge-card .best small{font-size:15px;color:rgba(255,255,255,.6);font-weight:600}
+  .gauge-wrap{position:relative;height:300px;margin-top:14px}
+  .gauge-svg{width:100%;height:100%;overflow:visible}
+
+  .reach-row{
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;
+    box-shadow:var(--shadow);margin-bottom:16px;display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .reach-row label{font-weight:600;font-size:14px}
+  .reach-row .hint{font-size:12.5px;color:var(--muted);flex-basis:100%}
+  .inp{display:flex;align-items:center;gap:6px}
+  .inp input{
+    width:84px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;text-align:right;
+    font-family:"IBM Plex Mono",monospace;font-size:15px;background:var(--bg);color:var(--ink);
+  }
+  .inp input:focus{outline:none;border-color:var(--court-2);background:#fff}
+  .inp .u{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted)}
+
+  .windows{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+  .twin{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 15px;box-shadow:var(--shadow)}
+  .twin h4{font-family:"Archivo",sans-serif;font-weight:800;font-size:15px;display:flex;align-items:center;gap:8px}
+  .twin h4 .wk{font-family:"IBM Plex Mono",monospace;font-size:11px;color:#fff;background:var(--court-2);border-radius:6px;padding:2px 7px}
+  .twin .field{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px}
+  .twin .field span{font-size:13px;color:var(--ink)}
+  .twin .field input{
+    width:74px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;text-align:right;
+    font-family:"IBM Plex Mono",monospace;font-size:13.5px;background:var(--bg);color:var(--ink);
+  }
+  .twin .field input:focus{outline:none;border-color:var(--court-2);background:#fff}
+  .twin .net{
+    margin-top:12px;border-top:1px dashed var(--line);padding-top:10px;display:flex;justify-content:space-between;align-items:baseline;
+  }
+  .twin .net .lab{font-family:"IBM Plex Mono",monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+  .twin .net .val{font-family:"Archivo",sans-serif;font-weight:900;font-size:22px;color:var(--court)}
+  .twin .net .val.pop{color:var(--pop)}
+  .twin .net .val small{font-size:12px;color:var(--muted);font-weight:600}
+  .twin .net .delta{font-family:"IBM Plex Mono",monospace;font-size:12px;font-weight:600}
+  .twin .net .delta.up{color:var(--good)}
+
+  .protocol{
+    margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:var(--shadow);
+  }
+  .protocol h4{font-family:"Archivo",sans-serif;font-weight:800;font-size:16px;margin-bottom:8px}
+  .protocol ol{margin-left:18px;font-size:14px;color:var(--ink)}
+  .protocol li{margin:5px 0}
+  .protocol li b{color:var(--court)}
+
+  /* footer / reset */
+  .foot{max-width:1080px;margin:34px auto 0;padding:0 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .foot .saved{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:7px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+  .dot.off{background:var(--line)}
+  .reset{
+    margin-left:auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);
+    border-radius:9px;padding:8px 14px;font-weight:600;font-size:13px;cursor:pointer;font-family:inherit;
+  }
+  .reset:hover{border-color:var(--pop);color:var(--pop)}
+  .reset.alt:hover{border-color:var(--court-2);color:var(--court)}
+  .sync{flex-basis:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:var(--shadow);margin-top:4px}
+  .sync .synctip{font-size:13px;color:var(--muted);margin-bottom:10px;line-height:1.45}
+  .sync .synctip b{color:var(--court)}
+  #syncBox{width:100%;height:72px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;
+    font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--ink);background:var(--bg);resize:vertical;line-height:1.4}
+  #syncBox:focus{outline:none;border-color:var(--court-2);background:#fff}
+  .syncrow{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+  .syncmsg{font-family:"IBM Plex Mono",monospace;font-size:12px;color:var(--good)}
+  .coach{font-size:12.5px;color:var(--muted);max-width:60ch;line-height:1.5}
+
+  :focus-visible{outline:3px solid var(--court-2);outline-offset:2px;border-radius:6px}
+  @media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="court-lines"></div>
+  <div class="wrap head-inner">
+    <div class="eyebrow">14-Week Program · Volleyball</div>
+    <h1>Vertical<span class="light">.</span></h1>
+    <p class="sub">Strength first, springs second. Build the force base, protect the tendons, then convert it all into a higher approach jump.</p>
+    <div class="head-meta">
+      <div class="stat"><span class="k">Program</span><span class="v" id="hProg">0<small>%</small></span></div>
+      <div class="stat"><span class="k">Current Phase</span><span class="v" id="hPhase" style="font-size:18px">—</span></div>
+      <div class="stat"><span class="k">Best Approach</span><span class="v" id="hBest">—<small> in</small></span></div>
+      <div class="stat"><span class="k">Gain vs Baseline</span><span class="v" id="hGain" style="color:var(--ball)">—</span></div>
+    </div>
+  </div>
+</header>
+
+<nav class="phasebar">
+  <div class="wrap" id="tabs" role="tablist"></div>
+</nav>
+
+<main class="wrap" id="main"></main>
+
+<div class="foot">
+  <span class="saved"><span class="dot" id="saveDot"></span><span id="saveTxt">Progress saves automatically on this device</span></span>
+  <button class="reset alt" id="syncBtn">Back up / move progress</button>
+  <button class="reset" id="resetBtn">Reset all progress</button>
+  <div class="sync" id="syncPanel" hidden>
+    <p class="synctip">To <b>back up</b> or move to another device: tap <b>Copy</b>, save the code somewhere (a note to yourself). To <b>restore</b>, paste a code below and tap <b>Restore</b>.</p>
+    <textarea id="syncBox" spellcheck="false" aria-label="Progress backup code"></textarea>
+    <div class="syncrow">
+      <button class="reset" id="copyBtn">Copy code</button>
+      <button class="reset" id="restoreBtn">Restore from box</button>
+      <span class="syncmsg" id="syncMsg"></span>
+    </div>
+  </div>
+  <p class="coach">Coach's note: jumps and power work come first in a session while you're fresh — they need a clean nervous system, not fatigue. Stop any jump set the moment height drops. Add load to lifts only when every rep is crisp.</p>
+</div>
+
+<script>
+/* ===================== PROGRAM DATA ===================== */
+const PHASES = [
+  {
+    id:"p1", badge:"Phase 1", name:"Foundation & Tendon Prep",
+    weeks:[1,2,3,4],
+    note:"Re-introduce real leg training, groove clean squat & hinge patterns, and load the tendons gently. <b>3 sessions / week, alternating A · B · A.</b> Keep 1–2 reps in reserve — we are building tissue tolerance, not chasing failure. Every jump lands soft and you <b>step</b> off the box, never jump down.",
+    days:[
+      {tag:"A", name:"Lower A", focus:"Squat + prep",
+        blocks:[
+          {label:"Prep / Plyo", ex:[
+            {n:"Pogo hops (stiff ankle)", s:"3 × 15", load:false},
+            {n:"Box jumps — step down", s:"4 × 3", load:false},
+            {n:"Tibialis raises", s:"3 × 15", load:false},
+            {n:"Standing calf raises", s:"3 × 15", load:true},
+          ]},
+          {label:"Strength", ex:[
+            {n:"Goblet / back squat", s:"4 × 8", load:true},
+            {n:"Romanian deadlift", s:"3 × 8", load:true},
+            {n:"Walking lunges", s:"3 × 10 / leg", load:true},
+            {n:"Front plank", s:"3 × 40s", load:false},
+          ]},
+        ]},
+      {tag:"B", name:"Lower B", focus:"Unilateral + hinge",
+        blocks:[
+          {label:"Prep / Plyo", ex:[
+            {n:"Pogo hops (stiff ankle)", s:"3 × 15", load:false},
+            {n:"Box jumps — step down", s:"4 × 3", load:false},
+            {n:"Tibialis raises", s:"3 × 15", load:false},
+            {n:"Standing calf raises", s:"3 × 15", load:true},
+          ]},
+          {label:"Strength", ex:[
+            {n:"Back squat", s:"4 × 6", load:true},
+            {n:"Bulgarian split squat", s:"3 × 8 / leg", load:true},
+            {n:"Hip thrust / pull-through", s:"3 × 10", load:true},
+            {n:"Hanging knee raise", s:"3 × 12", load:false},
+          ]},
+        ]},
+    ],
+  },
+  {
+    id:"p2", badge:"Phase 2", name:"Max Strength",
+    weeks:[5,6,7,8,9],
+    note:"Raise the force ceiling — this is the biggest lever for an athlete with untrained legs. Push the main lifts toward <b>~80–87% effort, 2–3 min rest</b>, and drive toward a <b>~1.5× bodyweight squat</b>. Jumps stay extensive and crisp. <b>2 lower sessions / week</b> (add a 3rd light A-day if recovered).",
+    days:[
+      {tag:"A", name:"Squat Focus", focus:"Heavy bilateral",
+        blocks:[
+          {label:"Jumps (extensive)", ex:[
+            {n:"Box jumps — land soft", s:"5 × 3", load:false},
+            {n:"Line / lateral hops", s:"3 × 20", load:false},
+          ]},
+          {label:"Strength", ex:[
+            {n:"Back squat", s:"5 × 5  (~80%)", load:true},
+            {n:"Bulgarian split squat", s:"3 × 6 / leg", load:true},
+            {n:"Standing calf raise", s:"4 × 10", load:true},
+            {n:"Pallof press", s:"3 × 10 / side", load:true},
+          ]},
+        ]},
+      {tag:"B", name:"Hinge Focus", focus:"Posterior chain",
+        blocks:[
+          {label:"Jumps (extensive)", ex:[
+            {n:"Standing broad jump", s:"4 × 3", load:false},
+            {n:"Pogo hops", s:"3 × 20", load:false},
+          ]},
+          {label:"Strength", ex:[
+            {n:"Trap-bar / conv. deadlift", s:"4 × 4", load:true},
+            {n:"Front squat (or heavy goblet)", s:"3 × 6", load:true},
+            {n:"Romanian deadlift", s:"3 × 6", load:true},
+            {n:"Tibialis raise", s:"3 × 15", load:false},
+          ]},
+        ]},
+    ],
+  },
+  {
+    id:"p3", badge:"Phase 3", name:"Power & Reactive Conversion",
+    weeks:[10,11,12,13,14],
+    note:"Now we turn strength into spring. Jumps are <b>intensive and done fully fresh</b> — full recovery between sets, and cut the set the instant height or crispness drops. Keep one heavy lift to hold strength. <b>2 sessions / week.</b> Add real volleyball approach reps (penultimate long-short step + arm swing) on a non-lifting day. Test at the end of Week 14.",
+    days:[
+      {tag:"A", name:"Reactive Day", focus:"Elastic / SSC",
+        blocks:[
+          {label:"Jumps (intensive — fresh!)", ex:[
+            {n:"Depth jumps — 12–18\" box", s:"4 × 3", load:false},
+            {n:"Bounding", s:"4 × 4 / leg", load:false},
+            {n:"Approach jumps to target", s:"5 × 3", load:false},
+          ]},
+          {label:"Hold strength", ex:[
+            {n:"Back squat — crisp", s:"3 × 3 (heavy)", load:true},
+            {n:"Standing calf raise", s:"3 × 8", load:true},
+          ]},
+        ]},
+      {tag:"B", name:"Power Day", focus:"Rate of force",
+        blocks:[
+          {label:"Jumps (intensive — fresh!)", ex:[
+            {n:"Repeated hurdle / tuck hops", s:"4 × 5", load:false},
+            {n:"Trap-bar jump", s:"4 × 3", load:true},
+          ]},
+          {label:"Power", ex:[
+            {n:"Hang high pull / DB power clean", s:"5 × 3", load:true},
+            {n:"Jump squat (~20–30% BW)", s:"4 × 3", load:true},
+            {n:"Romanian deadlift", s:"3 × 5", load:true},
+          ]},
+        ]},
+    ],
+  },
+];
+
+const TEST_WINDOWS = [
+  {id:"base", label:"Baseline", wk:"WK 1"},
+  {id:"w4",   label:"After Phase 1", wk:"WK 4"},
+  {id:"w9",   label:"After Phase 2", wk:"WK 9"},
+  {id:"w14",  label:"Final", wk:"WK 14"},
+];
+
+/* ===================== STATE ===================== */
+const KEY="vjt-state-v1";
+let state={checks:{}, loads:{}, reach:"", tests:{}}; // tests[winId]={cmj, app}
+let activeTab="p1";
+let activeWeek={p1:1,p2:5,p3:10};
+
+// Persistence: use the Claude app's storage when present; otherwise (e.g. a
+// downloaded copy opened in Safari) fall back to localStorage so progress still saves.
+const hasWS = typeof window!=="undefined" && window.storage && typeof window.storage.get==="function";
+async function storeGet(k){
+  if(hasWS){ try{ return await window.storage.get(k); }catch(e){ return null; } }
+  try{ const v=localStorage.getItem(k); return v?{value:v}:null; }catch(e){ return null; }
+}
+async function storeSet(k,v){
+  if(hasWS){ try{ return await window.storage.set(k,v); }catch(e){ return null; } }
+  try{ localStorage.setItem(k,v); }catch(e){ return null; } return true;
+}
+async function storeDel(k){
+  if(hasWS){ try{ return await window.storage.delete(k); }catch(e){} return; }
+  try{ localStorage.removeItem(k); }catch(e){}
+}
+async function load(){
+  try{
+    const r=await storeGet(KEY);
+    if(r&&r.value){const d=JSON.parse(r.value); state={...state,...d};}
+  }catch(e){/* first run / no key */}
+}
+let saveTimer=null;
+function save(){
+  setDot(false);
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(async()=>{
+    const ok=await storeSet(KEY, JSON.stringify(state));
+    if(ok) setDot(true);
+    else document.getElementById('saveTxt').textContent="Couldn't save — your browser may be blocking storage";
+  },350);
+}
+function setDot(on){
+  const d=document.getElementById('saveDot');
+  d.classList.toggle('off',!on);
+  document.getElementById('saveTxt').textContent = on? "Saved on this device":"Saving…";
+}
+
+/* ===================== HELPERS ===================== */
+const ck = (wk,day,bi,ei)=>`${wk}.${day}.${bi}.${ei}`;
+function exTotalsForWeek(phase,wk){
+  let total=0,done=0;
+  phase.days.forEach(day=>day.blocks.forEach((b,bi)=>b.ex.forEach((_,ei)=>{
+    total++; if(state.checks[ck(wk,day.tag,bi,ei)]) done++;
+  })));
+  return {total,done};
+}
+function dayTotals(wk,day){
+  let total=0,done=0;
+  day.blocks.forEach((b,bi)=>b.ex.forEach((_,ei)=>{
+    total++; if(state.checks[ck(wk,day.tag,bi,ei)]) done++;
+  }));
+  return {total,done};
+}
+function num(v){const n=parseFloat(v);return isFinite(n)?n:null;}
+function netApproach(winId){
+  const reach=num(state.reach), t=state.tests[winId]||{};
+  const app=num(t.app);
+  if(reach==null||app==null||app<reach) return null;
+  return +(app-reach).toFixed(1);
+}
+function netCMJ(winId){
+  const reach=num(state.reach), t=state.tests[winId]||{};
+  const c=num(t.cmj);
+  if(reach==null||c==null||c<reach) return null;
+  return +(c-reach).toFixed(1);
+}
+
+/* ===================== RENDER: TABS ===================== */
+function renderTabs(){
+  const t=document.getElementById('tabs');
+  t.innerHTML="";
+  PHASES.forEach(p=>{
+    const b=document.createElement('button');
+    b.className="ptab"; b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', activeTab===p.id);
+    b.innerHTML=`<span class="num">${p.badge.replace('Phase ','P')}</span><span>${p.name}</span>`;
+    b.onclick=()=>{activeTab=p.id; renderAll();};
+    t.appendChild(b);
+  });
+  const tb=document.createElement('button');
+  tb.className="ptab test"; tb.setAttribute('role','tab');
+  tb.setAttribute('aria-selected', activeTab==="test");
+  tb.innerHTML=`<span class="num">▲</span><span>Jump Test</span>`;
+  tb.onclick=()=>{activeTab="test"; renderAll();};
+  t.appendChild(tb);
+}
+
+/* ===================== RENDER: PHASE PANEL ===================== */
+function renderPhase(p){
+  const wk=activeWeek[p.id];
+  const main=document.getElementById('main');
+  const panel=document.createElement('div');
+  panel.className="panel active";
+
+  // head
+  panel.innerHTML=`
+    <div class="phase-head">
+      <span class="badge">${p.badge}</span>
+      <div><h2>${p.name}</h2><div class="wks">Weeks ${p.weeks[0]}–${p.weeks[p.weeks.length-1]}</div></div>
+    </div>
+    <div class="phase-note">${p.note}</div>
+    <div class="weekstrip" id="wstrip"></div>
+    <div class="sessions" id="sessions"></div>`;
+  main.appendChild(panel);
+
+  // week strip
+  const ws=panel.querySelector('#wstrip');
+  p.weeks.forEach(w=>{
+    const {total,done}=exTotalsForWeek(p,w);
+    const ring = done===0?"":(done>=total?"done":"part");
+    const b=document.createElement('button');
+    b.className="wbtn"; b.setAttribute('aria-selected', w===wk);
+    b.innerHTML=`<span class="ring ${ring}"></span><div class="wl">Week</div><div class="wn">${w}</div>`;
+    b.onclick=()=>{activeWeek[p.id]=w; renderAll();};
+    ws.appendChild(b);
+  });
+
+  // sessions
+  const sc=panel.querySelector('#sessions');
+  p.days.forEach(day=>{
+    const {total,done}=dayTotals(wk,day);
+    const card=document.createElement('div'); card.className="card";
+    let html=`<div class="card-head">
+        <span class="tag">${day.tag}</span>
+        <div><h3>${day.name}</h3><div class="focus">${day.focus}</div></div>
+        <span class="pct">${done}/${total}</span>
+      </div>`;
+    day.blocks.forEach((blk,bi)=>{
+      html+=`<div class="block-label">${blk.label}</div>`;
+      blk.ex.forEach((e,ei)=>{
+        const key=ck(wk,day.tag,bi,ei);
+        const checked=!!state.checks[key];
+        const lv=state.loads[key]||"";
+        html+=`<div class="ex ${checked?'done':''}" data-key="${key}">
+            <div class="chk" role="checkbox" tabindex="0" aria-checked="${checked}">
+              <svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg>
+            </div>
+            <div class="name"><div class="n">${e.n}</div><div class="scheme">${e.s}</div></div>
+            <div class="load ${e.load?'':'na'}">
+              <input type="text" inputmode="decimal" value="${lv}" placeholder="—" aria-label="Load for ${e.n}">
+              <span class="u">lb</span>
+            </div>
+          </div>`;
+      });
+    });
+    card.innerHTML=html;
+    sc.appendChild(card);
+  });
+}
+
+/* ===================== RENDER: TEST PANEL ===================== */
+function renderTest(){
+  const main=document.getElementById('main');
+  const panel=document.createElement('div'); panel.className="panel active";
+  panel.innerHTML=`
+    <div class="phase-head">
+      <span class="badge" style="background:var(--pop);color:#fff">Test</span>
+      <div><h2>Vertical Jump Test</h2><div class="wks">Track the number that matters</div></div>
+    </div>
+    <div class="reach-row">
+      <label for="reachInp">Standing reach</label>
+      <div class="inp"><input id="reachInp" type="text" inputmode="decimal" value="${state.reach||''}" placeholder="—"><span class="u">in</span></div>
+      <span class="hint">Stand flat-footed, reach one arm straight up, mark your highest fingertip. Measure this once — every net jump is calculated from it.</span>
+    </div>
+    <div class="test-grid">
+      <div class="gauge-card">
+        <div class="gl">Approach Vertical</div>
+        <h3>The Climb</h3>
+        <div class="best"><span id="gBest">—</span><small> in</small></div>
+        <div class="gauge-wrap"><svg class="gauge-svg" id="gauge" viewBox="0 0 240 300" preserveAspectRatio="xMidYMid meet"></svg></div>
+      </div>
+      <div>
+        <div class="windows" id="windows"></div>
+        <div class="protocol">
+          <h4>How to test (do it right, get real numbers)</h4>
+          <ol>
+            <li><b>Be fresh.</b> Test on a rest day or before lifting — never after. Warm up fully with light jumps first.</li>
+            <li><b>Standing vertical (CMJ):</b> from a standstill, two feet, quick dip and jump — no step. Touch as high as you can. Best of 3.</li>
+            <li><b>Approach vertical:</b> full run-up with a penultimate long-short step and a big arm swing, two-foot plant. Best of 3.</li>
+            <li><b>Net jump = touch height − standing reach.</b> Use chalked fingers on a wall, or a Vertec if your gym has one.</li>
+            <li>Test at the <b>four windows</b> only — Week 1, 4, 9, and 14 — so fatigue and day-to-day noise don't muddy the trend.</li>
+          </ol>
+        </div>
+      </div>
+    </div>`;
+  main.appendChild(panel);
+
+  // windows
+  const wc=panel.querySelector('#windows');
+  let prevApp=null;
+  TEST_WINDOWS.forEach(win=>{
+    const t=state.tests[win.id]||{};
+    const na=netApproach(win.id), nc=netCMJ(win.id);
+    let delta="";
+    if(na!=null&&prevApp!=null){const d=+(na-prevApp).toFixed(1); if(d>0) delta=`<span class="delta up">▲ +${d}"</span>`;}
+    if(na!=null) prevApp=na;
+    const isBest = na!=null && na===bestApproach();
+    const d=document.createElement('div'); d.className="twin"; d.dataset.win=win.id;
+    d.innerHTML=`
+      <h4><span class="wk">${win.wk}</span>${win.label}</h4>
+      <div class="field"><span>Standing jump touch</span><input data-f="cmj" type="text" inputmode="decimal" value="${t.cmj||''}" placeholder="—"></div>
+      <div class="field"><span>Approach jump touch</span><input data-f="app" type="text" inputmode="decimal" value="${t.app||''}" placeholder="—"></div>
+      <div class="net">
+        <div><div class="lab">Net approach</div><div class="val ${isBest?'pop':''}">${na!=null?na:'—'}<small> in</small></div></div>
+        <div style="text-align:right">${delta}<div class="lab" style="margin-top:3px">CMJ ${nc!=null?nc+'"':'—'}</div></div>
+      </div>`;
+    wc.appendChild(d);
+  });
+
+  renderGauge(panel.querySelector('#gauge'));
+  panel.querySelector('#gBest').textContent = bestApproach()!=null? bestApproach() : '—';
+}
+
+function bestApproach(){
+  let b=null;
+  TEST_WINDOWS.forEach(w=>{const n=netApproach(w.id); if(n!=null&&(b==null||n>b))b=n;});
+  return b;
+}
+
+/* signature: vertical elevation gauge */
+function renderGauge(svg){
+  const pts=TEST_WINDOWS.map(w=>({label:w.wk, v:netApproach(w.id)}));
+  const vals=pts.filter(p=>p.v!=null).map(p=>p.v);
+  const W=240,H=300, padB=34, padT=14, padL=30;
+  const maxV=Math.max(36, (vals.length?Math.max(...vals):0)+6);
+  const minV=Math.max(0, (vals.length?Math.min(...vals)-6:0));
+  const span=Math.max(8,maxV-minV);
+  const y=v=>padT+(H-padT-padB)*(1-(v-minV)/span);
+  const n=pts.length;
+  const x=i=>padL+ (W-padL-12)*(n>1? i/(n-1):0.5);
+
+  let g="";
+  // measurement vanes (Vertec style ticks)
+  const ticks=5;
+  for(let i=0;i<=ticks;i++){
+    const v=minV+span*i/ticks;
+    const yy=y(v);
+    g+=`<line x1="${padL}" y1="${yy}" x2="${W-6}" y2="${yy}" stroke="rgba(255,255,255,.14)" stroke-width="1"/>`;
+    g+=`<text x="${padL-4}" y="${yy+3}" text-anchor="end" font-family="IBM Plex Mono" font-size="9" fill="rgba(255,255,255,.55)">${v.toFixed(0)}</text>`;
+  }
+  // connecting climb line
+  const drawn=pts.map((p,i)=>({...p,i})).filter(p=>p.v!=null);
+  if(drawn.length>1){
+    let d="M";
+    drawn.forEach((p,k)=>{ d+= (k?" L":" ")+x(p.i)+" "+y(p.v); });
+    g+=`<path d="${d}" fill="none" stroke="#FFC02E" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" opacity=".9"/>`;
+  }
+  // markers + labels
+  const bestV=bestApproach();
+  pts.forEach((p,i)=>{
+    const xx=x(i);
+    g+=`<text x="${xx}" y="${H-padB+18}" text-anchor="middle" font-family="IBM Plex Mono" font-size="8.5" fill="rgba(255,255,255,.55)">${p.label}</text>`;
+    if(p.v!=null){
+      const yy=y(p.v);
+      const isBest=p.v===bestV;
+      g+=`<circle cx="${xx}" cy="${yy}" r="${isBest?7:5}" fill="${isBest?'#FFC02E':'#fff'}" stroke="#143A7B" stroke-width="2"/>`;
+      g+=`<text x="${xx}" y="${yy-12}" text-anchor="middle" font-family="Archivo" font-weight="800" font-size="12" fill="#fff">${p.v}"</text>`;
+    }else{
+      g+=`<circle cx="${xx}" cy="${H-padB-4}" r="3" fill="rgba(255,255,255,.25)"/>`;
+    }
+  });
+  if(!vals.length){
+    g+=`<text x="${W/2}" y="${H/2}" text-anchor="middle" font-family="IBM Plex Sans" font-size="11" fill="rgba(255,255,255,.5)">Log a test to start the climb</text>`;
+  }
+  svg.innerHTML=g;
+}
+
+/* ===================== HEADER STATS ===================== */
+function refreshHeader(){
+  let total=0,done=0,curPhase="—";
+  PHASES.forEach(p=>p.weeks.forEach(w=>{const t=exTotalsForWeek(p,w); total+=t.total; done+=t.done;}));
+  document.getElementById('hProg').innerHTML = (total? Math.round(done/total*100):0)+"<small>%</small>";
+  // current phase = first phase not fully complete
+  let cp=PHASES[PHASES.length-1];
+  for(const p of PHASES){let pt=0,pd=0;p.weeks.forEach(w=>{const t=exTotalsForWeek(p,w);pt+=t.total;pd+=t.done;});if(pd<pt){cp=p;break;}}
+  document.getElementById('hPhase').textContent=cp.badge;
+  const best=bestApproach();
+  document.getElementById('hBest').innerHTML = (best!=null? best:"—")+"<small> in</small>";
+  const baseN=netApproach('base'), gainEl=document.getElementById('hGain');
+  if(best!=null && baseN!=null){const g=+(best-baseN).toFixed(1); gainEl.textContent=(g>=0?'+':'')+g+'"';}
+  else gainEl.textContent="—";
+}
+
+/* ===================== MAIN RENDER + EVENTS ===================== */
+function renderAll(){
+  renderTabs();
+  const main=document.getElementById('main'); main.innerHTML="";
+  if(activeTab==="test") renderTest();
+  else renderPhase(PHASES.find(p=>p.id===activeTab));
+  refreshHeader();
+}
+
+// event delegation
+document.addEventListener('click', e=>{
+  const chk=e.target.closest('.chk');
+  if(chk){ toggleCheck(chk); }
+});
+document.addEventListener('keydown', e=>{
+  if((e.key===' '||e.key==='Enter') && e.target.classList && e.target.classList.contains('chk')){
+    e.preventDefault(); toggleCheck(e.target);
+  }
+});
+function toggleCheck(chk){
+  const row=chk.closest('.ex'); const key=row.dataset.key;
+  const now=!state.checks[key];
+  if(now) state.checks[key]=true; else delete state.checks[key];
+  chk.setAttribute('aria-checked',now); row.classList.toggle('done',now);
+  // update day counter + week ring without full rerender
+  const card=row.closest('.card');
+  const exs=[...card.querySelectorAll('.ex')];
+  const d=exs.filter(x=>state.checks[x.dataset.key]).length;
+  card.querySelector('.pct').textContent=`${d}/${exs.length}`;
+  refreshWeekStrip(); refreshHeader(); save();
+}
+function refreshWeekStrip(){
+  const p=PHASES.find(x=>x.id===activeTab); if(!p) return;
+  const ws=document.getElementById('wstrip'); if(!ws) return;
+  [...ws.children].forEach((btn,idx)=>{
+    const w=p.weeks[idx]; const {total,done}=exTotalsForWeek(p,w);
+    const ring=btn.querySelector('.ring');
+    ring.className="ring "+(done===0?"":(done>=total?"done":"part"));
+  });
+}
+
+document.addEventListener('input', e=>{
+  const t=e.target;
+  if(t.matches('.ex .load input')){
+    const key=t.closest('.ex').dataset.key;
+    if(t.value) state.loads[key]=t.value; else delete state.loads[key];
+    save();
+  } else if(t.id==="reachInp"){
+    state.reach=t.value; save(); softTestRefresh();
+  } else if(t.closest('.twin')){
+    const win=t.closest('.twin').dataset.win; const f=t.dataset.f;
+    state.tests[win]=state.tests[win]||{}; 
+    if(t.value) state.tests[win][f]=t.value; else delete state.tests[win][f];
+    save(); softTestRefresh();
+  }
+});
+// recompute nets/gauge without nuking focus
+function softTestRefresh(){
+  if(activeTab!=="test"){refreshHeader();return;}
+  let prevApp=null;
+  document.querySelectorAll('.twin').forEach(d=>{
+    const win=d.dataset.win;
+    const na=netApproach(win), nc=netCMJ(win);
+    const valEl=d.querySelector('.net .val');
+    valEl.innerHTML=(na!=null?na:'—')+'<small> in</small>';
+    valEl.classList.toggle('pop', na!=null && na===bestApproach());
+    let deltaHtml="";
+    if(na!=null&&prevApp!=null){const dd=+(na-prevApp).toFixed(1); if(dd>0)deltaHtml=`<span class="delta up">▲ +${dd}"</span>`;}
+    if(na!=null)prevApp=na;
+    const right=d.querySelector('.net > div:last-child');
+    right.innerHTML=`${deltaHtml}<div class="lab" style="margin-top:3px">CMJ ${nc!=null?nc+'"':'—'}</div>`;
+  });
+  const g=document.getElementById('gauge'); if(g) renderGauge(g);
+  const gb=document.getElementById('gBest'); if(gb) gb.textContent=bestApproach()!=null?bestApproach():'—';
+  refreshHeader();
+}
+
+document.getElementById('resetBtn').addEventListener('click', async ()=>{
+  if(!confirm("Reset all checkmarks, loads, and test numbers? This can't be undone.")) return;
+  state={checks:{},loads:{},reach:"",tests:{}};
+  await storeDel(KEY);
+  save(); renderAll();
+});
+
+/* ---- backup / move progress ---- */
+function showSyncMsg(t){const m=document.getElementById('syncMsg'); m.textContent=t; clearTimeout(m._t); m._t=setTimeout(()=>m.textContent="",2600);}
+document.getElementById('syncBtn').addEventListener('click', ()=>{
+  const p=document.getElementById('syncPanel');
+  const open=p.hasAttribute('hidden');
+  if(open){ p.removeAttribute('hidden'); document.getElementById('syncBox').value=JSON.stringify(state); }
+  else p.setAttribute('hidden','');
+});
+document.getElementById('copyBtn').addEventListener('click', async ()=>{
+  const box=document.getElementById('syncBox');
+  box.value=JSON.stringify(state); box.focus(); box.select();
+  try{ await navigator.clipboard.writeText(box.value); showSyncMsg("Copied — save it somewhere safe"); }
+  catch(e){ try{document.execCommand('copy'); showSyncMsg("Copied — save it somewhere safe");}
+            catch(_){ showSyncMsg("Select the text above and copy it"); } }
+});
+document.getElementById('restoreBtn').addEventListener('click', ()=>{
+  const raw=document.getElementById('syncBox').value.trim();
+  if(!raw){ showSyncMsg("Paste a backup code first"); return; }
+  let d; try{ d=JSON.parse(raw); }catch(e){ showSyncMsg("That code isn't valid"); return; }
+  if(typeof d!=="object"||d===null){ showSyncMsg("That code isn't valid"); return; }
+  state={checks:{},loads:{},reach:"",tests:{}, ...d};
+  save(); renderAll(); showSyncMsg("Progress restored");
+});
+
+/* ===================== BOOT ===================== */
+(async function(){
+  await load();
+  setDot(true);
+  renderAll();
+})();
+</script>
+</body>
+</html>
